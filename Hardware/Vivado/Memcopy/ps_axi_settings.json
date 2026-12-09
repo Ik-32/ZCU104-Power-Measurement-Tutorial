@@ -1,0 +1,253 @@
+{
+  "xsa": "C:\\ik\\ZCU104\\Vitis_IDE\\zcu_memcopy_wrapper\\export\\zcu_memcopy_wrapper\\hw\\zcu_memcopy_wrapper.xsa",
+  "xsa_sha256": "d2ea2be8ab90270df614aa1380d73a053777e2653aa1821ba6ee9dd10642ba85",
+  "design": {
+    "EDWVERSION": "1.2",
+    "TIMESTAMP": "Tue Dec  1 14:20:30 2026",
+    "VIVADOVERSION": "2022.1"
+  },
+  "ps": {
+    "PSU__FPGA_PL0_ENABLE": "1",
+    "PSU__FPGA_PL1_ENABLE": "0",
+    "PSU__FPGA_PL2_ENABLE": "0",
+    "PSU__FPGA_PL3_ENABLE": "0",
+    "PSU__I2C1__PERIPHERAL__ENABLE": "1",
+    "PSU__I2C1__PERIPHERAL__IO": "MIO 16 .. 17",
+    "PSU__I2C1__GRP_INT__ENABLE": "0",
+    "PSU__I2C1__GRP_INT__IO": "<Select>",
+    "PSU__UART0__BAUD_RATE": "115200",
+    "PSU__UART0__PERIPHERAL__ENABLE": "1",
+    "PSU__UART0__PERIPHERAL__IO": "MIO 18 .. 19",
+    "PSU__UART0__MODEM__ENABLE": "0",
+    "PSU__UART0_LOOP_UART1__ENABLE": "0",
+    "PSU__USE__M_AXI_GP0": "1",
+    "PSU__USE__M_AXI_GP1": "1",
+    "PSU__USE__M_AXI_GP2": "0",
+    "PSU__USE__S_AXI_ACP": "0",
+    "PSU__USE__S_AXI_GP0": "0",
+    "PSU__USE__S_AXI_GP1": "0",
+    "PSU__USE__S_AXI_GP2": "1",
+    "PSU__USE__S_AXI_GP3": "0",
+    "PSU__USE__S_AXI_GP4": "0",
+    "PSU__USE__S_AXI_GP5": "0",
+    "PSU__USE__S_AXI_GP6": "0",
+    "PSU__USE__S_AXI_ACE": "0",
+    "PSU__CRL_APB__PL0_REF_CTRL__DIVISOR0": "15",
+    "PSU__CRL_APB__PL0_REF_CTRL__DIVISOR1": "1",
+    "PSU__CRL_APB__I2C1_REF_CTRL__DIVISOR0": "15",
+    "PSU__CRL_APB__I2C1_REF_CTRL__DIVISOR1": "1",
+    "PSU__CRL_APB__PL0_REF_CTRL__SRCSEL": "IOPLL",
+    "PSU__CRL_APB__I2C1_REF_CTRL__SRCSEL": "IOPLL",
+    "PSU__CRL_APB__PL0_REF_CTRL__ACT_FREQMHZ": "100.000000",
+    "PSU__CRL_APB__I2C1_REF_CTRL__ACT_FREQMHZ": "100.000000",
+    "PSU__CRL_APB__PL0_REF_CTRL__FREQMHZ": "100",
+    "PSU__CRL_APB__I2C1_REF_CTRL__FREQMHZ": "100"
+  },
+  "ps_ports": [
+    {
+      "DIR": "O",
+      "NAME": "pl_resetn0",
+      "POLARITY": "ACTIVE_LOW",
+      "SIGIS": "rst",
+      "SIGNAME": "zynq_ultra_ps_e_0_pl_resetn0"
+    },
+    {
+      "CLKFREQUENCY": "100000000",
+      "DIR": "O",
+      "NAME": "pl_clk0",
+      "SIGIS": "clk",
+      "SIGNAME": "zynq_ultra_ps_e_0_pl_clk0"
+    }
+  ],
+  "modules": {
+    "memcopy_accel_0": {
+      "type": "memcopy_accel",
+      "interfaces": [
+        {
+          "BUSNAME": "smartconnect_1_M00_AXI",
+          "DATAWIDTH": "32",
+          "NAME": "s_axi_CTRL_BUS",
+          "TYPE": "SLAVE",
+          "VLNV": "xilinx.com:interface:aximm:1.0"
+        },
+        {
+          "BUSNAME": "memcopy_accel_0_m_axi_AXI_SRC",
+          "DATAWIDTH": "32",
+          "NAME": "m_axi_AXI_SRC",
+          "TYPE": "MASTER",
+          "VLNV": "xilinx.com:interface:aximm:1.0"
+        },
+        {
+          "BUSNAME": "memcopy_accel_0_m_axi_AXI_DST",
+          "DATAWIDTH": "32",
+          "NAME": "m_axi_AXI_DST",
+          "TYPE": "MASTER",
+          "VLNV": "xilinx.com:interface:aximm:1.0"
+        }
+      ],
+      "reset": []
+    },
+    "rst_ps8_0_100M": {
+      "type": "proc_sys_reset",
+      "interfaces": [],
+      "reset": [
+        {
+          "DIR": "I",
+          "NAME": "ext_reset_in",
+          "POLARITY": "ACTIVE_LOW",
+          "SIGIS": "rst",
+          "SIGNAME": "zynq_ultra_ps_e_0_pl_resetn0"
+        },
+        {
+          "DIR": "I",
+          "NAME": "aux_reset_in",
+          "POLARITY": "ACTIVE_LOW",
+          "SIGIS": "rst"
+        },
+        {
+          "DIR": "O",
+          "NAME": "mb_reset",
+          "POLARITY": "ACTIVE_HIGH",
+          "SIGIS": "rst"
+        },
+        {
+          "DIR": "O",
+          "LEFT": "0",
+          "NAME": "bus_struct_reset",
+          "POLARITY": "ACTIVE_HIGH",
+          "RIGHT": "0",
+          "SIGIS": "rst"
+        },
+        {
+          "DIR": "O",
+          "LEFT": "0",
+          "NAME": "peripheral_reset",
+          "POLARITY": "ACTIVE_HIGH",
+          "RIGHT": "0",
+          "SIGIS": "rst"
+        },
+        {
+          "DIR": "O",
+          "LEFT": "0",
+          "NAME": "interconnect_aresetn",
+          "POLARITY": "ACTIVE_LOW",
+          "RIGHT": "0",
+          "SIGIS": "rst"
+        },
+        {
+          "DIR": "O",
+          "LEFT": "0",
+          "NAME": "peripheral_aresetn",
+          "POLARITY": "ACTIVE_LOW",
+          "RIGHT": "0",
+          "SIGIS": "rst",
+          "SIGNAME": "rst_ps8_0_100M_peripheral_aresetn"
+        }
+      ]
+    },
+    "smartconnect_0": {
+      "type": "smartconnect",
+      "interfaces": [
+        {
+          "BUSNAME": "memcopy_accel_0_m_axi_AXI_SRC",
+          "DATAWIDTH": "32",
+          "NAME": "S00_AXI",
+          "TYPE": "SLAVE",
+          "VLNV": "xilinx.com:interface:aximm:1.0"
+        },
+        {
+          "BUSNAME": "memcopy_accel_0_m_axi_AXI_DST",
+          "DATAWIDTH": "32",
+          "NAME": "S01_AXI",
+          "TYPE": "SLAVE",
+          "VLNV": "xilinx.com:interface:aximm:1.0"
+        },
+        {
+          "BUSNAME": "smartconnect_0_M00_AXI",
+          "DATAWIDTH": "128",
+          "NAME": "M00_AXI",
+          "TYPE": "MASTER",
+          "VLNV": "xilinx.com:interface:aximm:1.0"
+        }
+      ],
+      "reset": [
+        {
+          "DIR": "I",
+          "NAME": "aresetn",
+          "POLARITY": "ACTIVE_LOW",
+          "SIGIS": "rst"
+        }
+      ]
+    },
+    "smartconnect_1": {
+      "type": "smartconnect",
+      "interfaces": [
+        {
+          "BUSNAME": "zynq_ultra_ps_e_0_M_AXI_HPM0_FPD",
+          "DATAWIDTH": "128",
+          "NAME": "S00_AXI",
+          "TYPE": "SLAVE",
+          "VLNV": "xilinx.com:interface:aximm:1.0"
+        },
+        {
+          "BUSNAME": "zynq_ultra_ps_e_0_M_AXI_HPM1_FPD",
+          "DATAWIDTH": "128",
+          "NAME": "S01_AXI",
+          "TYPE": "SLAVE",
+          "VLNV": "xilinx.com:interface:aximm:1.0"
+        },
+        {
+          "BUSNAME": "smartconnect_1_M00_AXI",
+          "DATAWIDTH": "32",
+          "NAME": "M00_AXI",
+          "TYPE": "MASTER",
+          "VLNV": "xilinx.com:interface:aximm:1.0"
+        }
+      ],
+      "reset": [
+        {
+          "DIR": "I",
+          "NAME": "aresetn",
+          "POLARITY": "ACTIVE_LOW",
+          "SIGIS": "rst",
+          "SIGNAME": "rst_ps8_0_100M_peripheral_aresetn"
+        }
+      ]
+    },
+    "zynq_ultra_ps_e_0": {
+      "type": "zynq_ultra_ps_e",
+      "interfaces": [
+        {
+          "BUSNAME": "zynq_ultra_ps_e_0_M_AXI_HPM0_FPD",
+          "DATAWIDTH": "128",
+          "NAME": "M_AXI_HPM0_FPD",
+          "TYPE": "MASTER",
+          "VLNV": "xilinx.com:interface:aximm:1.0"
+        },
+        {
+          "BUSNAME": "zynq_ultra_ps_e_0_M_AXI_HPM1_FPD",
+          "DATAWIDTH": "128",
+          "NAME": "M_AXI_HPM1_FPD",
+          "TYPE": "MASTER",
+          "VLNV": "xilinx.com:interface:aximm:1.0"
+        },
+        {
+          "BUSNAME": "smartconnect_0_M00_AXI",
+          "DATAWIDTH": "128",
+          "NAME": "S_AXI_HP0_FPD",
+          "TYPE": "SLAVE",
+          "VLNV": "xilinx.com:interface:aximm:1.0"
+        }
+      ],
+      "reset": [
+        {
+          "DIR": "O",
+          "NAME": "pl_resetn0",
+          "POLARITY": "ACTIVE_LOW",
+          "SIGIS": "rst",
+          "SIGNAME": "zynq_ultra_ps_e_0_pl_resetn0"
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,501 @@
+/* Original main.c lines 1480-1499. Context excerpt, not a translation unit. */
+    int ky;
+    int kx;
+
+    app_runtime_stage_increment(&app_runtime_profile, APP_STAGE_CONV0_CPU);
+
+    for(oc = 0; oc < CONV0_OUT_CHANNELS; oc++)
+    {
+        for(oy = 0; oy < OUTPUT_HEIGHT; oy++)
+        {
+            yp_due("ARM_CPU");
+            for(ox = 0; ox < OUTPUT_WIDTH; ox++)
+            {
+                int32_t sum = conv0_bias_runtime[oc];
+
+                for(ic = 0; ic < CONV0_IN_CHANNELS; ic++)
+                {
+                    for(ky = 0; ky < CONV0_KERNEL_H; ky++)
+                    {
+                        for(kx = 0; kx < CONV0_KERNEL_W; kx++)
+                        {
+
+/* Original main.c lines 1544-1563. Context excerpt, not a translation unit. */
+    XCnn_conv3x3_pe8x8_Set_in_channels(&conv_ip, CONV0_IN_CHANNELS);
+    XCnn_conv3x3_pe8x8_Set_out_channels(&conv_ip, CONV0_OUT_CHANNELS);
+    XCnn_conv3x3_pe8x8_Set_stride(&conv_ip, STRIDE);
+    XCnn_conv3x3_pe8x8_Set_padding(&conv_ip, PADDING);
+    XCnn_conv3x3_pe8x8_Set_use_bias(&conv_ip, USE_BIAS);
+
+    yp_due("IP_CONTROL");
+    XCnn_conv3x3_pe8x8_Start(&conv_ip);
+
+    while(!XCnn_conv3x3_pe8x8_IsDone(&conv_ip)) { yp_due("FPGA_CONV"); }
+    yp_due("IP_CONTROL");
+
+    Xil_DCacheInvalidateRange((UINTPTR)fpga_output_feature, sizeof(fpga_output_feature));
+}
+
+static int8_t read_fmap_i8_with_padding(
+    const int8_t *input,
+    int height,
+    int width,
+    int channels,
+
+/* Original main.c lines 1600-1619. Context excerpt, not a translation unit. */
+    int ky;
+    int kx;
+    int kernel_elems = cfg->kernel_h * cfg->kernel_w;
+    int output_plane_elems = cfg->output_height * cfg->output_width;
+
+    for(oc = 0; oc < cfg->out_channels; oc++)
+    {
+        for(oy = 0; oy < cfg->output_height; oy++)
+        {
+            yp_due("ARM_CPU");
+            for(ox = 0; ox < cfg->output_width; ox++)
+            {
+                int32_t sum = cfg->use_bias ? layer_bias[oc] : 0;
+
+                for(ic = 0; ic < cfg->in_channels; ic++)
+                {
+                    for(ky = 0; ky < cfg->kernel_h; ky++)
+                    {
+                        for(kx = 0; kx < cfg->kernel_w; kx++)
+                        {
+
+/* Original main.c lines 1676-1695. Context excerpt, not a translation unit. */
+    XCnn_conv3x3_fmap_Set_in_channels(&fmap_ip, cfg->in_channels);
+    XCnn_conv3x3_fmap_Set_out_channels(&fmap_ip, cfg->out_channels);
+    XCnn_conv3x3_fmap_Set_stride(&fmap_ip, cfg->stride);
+    XCnn_conv3x3_fmap_Set_padding(&fmap_ip, cfg->padding);
+    XCnn_conv3x3_fmap_Set_use_bias(&fmap_ip, cfg->use_bias);
+
+    yp_due("IP_CONTROL");
+    XCnn_conv3x3_fmap_Start(&fmap_ip);
+
+    while(!XCnn_conv3x3_fmap_IsDone(&fmap_ip)) { yp_due("FPGA_CONV"); }
+    yp_due("IP_CONTROL");
+
+    Xil_DCacheInvalidateRange((UINTPTR)output_feature, fmap_layer_output_bytes(cfg));
+}
+
+static void run_fpga_conv1x1_fmap_layer(
+    const FmapConvLayerConfig *cfg,
+    const int8_t *input_feature,
+    const int8_t *layer_weights,
+    const int32_t *layer_bias,
+
+/* Original main.c lines 1720-1739. Context excerpt, not a translation unit. */
+    XCnn_conv1x1_fmap_Set_in_channels(&conv1x1_ip, cfg->in_channels);
+    XCnn_conv1x1_fmap_Set_out_channels(&conv1x1_ip, cfg->out_channels);
+    XCnn_conv1x1_fmap_Set_stride(&conv1x1_ip, cfg->stride);
+    XCnn_conv1x1_fmap_Set_padding(&conv1x1_ip, cfg->padding);
+    XCnn_conv1x1_fmap_Set_use_bias(&conv1x1_ip, cfg->use_bias);
+
+    yp_due("IP_CONTROL");
+    XCnn_conv1x1_fmap_Start(&conv1x1_ip);
+
+    while(!XCnn_conv1x1_fmap_IsDone(&conv1x1_ip)) { yp_due("FPGA_CONV"); }
+    yp_due("IP_CONTROL");
+
+    Xil_DCacheInvalidateRange((UINTPTR)output_feature, fmap_layer_output_bytes(cfg));
+}
+
+static int compare_outputs(void)
+{
+    int i;
+    int mismatch_count = 0;
+    int sentinel_count = 0;
+
+/* Original main.c lines 3755-4096. Context excerpt, not a translation unit. */
+static int power_backbone(int image_index,int fpga)
+{
+    XTime begin, end;
+    XTime_GetTime(&begin);
+    if (!fpga) {
+        yp_tag("BACKBONE",0);
+        run_cpu_conv0();
+        XTime_GetTime(&end);
+        cpu_time_us[image_index]=elapsed_us(begin,end);
+        yp_tag("BACKBONE",1);
+        if (run_cpu_fmap_pipeline(&cpu_fmap_timing[image_index]) != XST_SUCCESS) return XST_FAILURE;
+        yp_tag("BACKBONE",2);
+        if (run_cpu_c2f_pipeline(&cpu_c2f_timing[image_index]) != XST_SUCCESS) return XST_FAILURE;
+        yp_tag("BACKBONE",3);
+        if (cnn_next_stage_run_cpu(cpu_c2f_final_activation, &cpu_next_stage_timing[image_index]) != XST_SUCCESS) return XST_FAILURE;
+        yp_tag("BACKBONE",4);
+        if (cnn_next1_run_cpu(cnn_next_stage_cpu_activation(), &cpu_next1_timing[image_index]) != XST_SUCCESS) return XST_FAILURE;
+        yp_tag("BACKBONE",5);
+        if (cnn_model5_run_cpu(cnn_next1_cpu_final_activation(), &cpu_model5_timing[image_index]) != XST_SUCCESS) return XST_FAILURE;
+        yp_tag("BACKBONE",6);
+        if (cnn_model6_run_cpu(cnn_model5_cpu_activation(), &cpu_model6_timing[image_index]) != XST_SUCCESS) return XST_FAILURE;
+        yp_tag("BACKBONE",7);
+        if (cnn_model7_run_cpu(cnn_model6_cpu_activation(), &cpu_model7_timing[image_index]) != XST_SUCCESS) return XST_FAILURE;
+        yp_tag("BACKBONE",8);
+        if (cnn_model8_run_cpu(cnn_model7_cpu_activation(), &cpu_model8_timing[image_index]) != XST_SUCCESS) return XST_FAILURE;
+        yp_tag("BACKBONE",9);
+        if (cnn_model9_run_cpu(cnn_model8_cpu_activation(), &cpu_model9_timing[image_index]) != XST_SUCCESS) return XST_FAILURE;
+        yp_tag("BACKBONE",10);
+        if (cnn_model10_run_cpu(cnn_model9_cpu_activation(), &cpu_model10_timing[image_index]) != XST_SUCCESS) return XST_FAILURE;
+    } else {
+        yp_tag("BACKBONE",0);
+        run_fpga_conv0();
+        XTime_GetTime(&end);
+        fpga_time_us[image_index]=elapsed_us(begin,end);
+        yp_tag("BACKBONE",1);
+        if (run_fpga_fmap_pipeline(&fpga_fmap_timing[image_index]) != XST_SUCCESS) return XST_FAILURE;
+        yp_tag("BACKBONE",2);
+        if (run_fpga_c2f_pipeline(&fpga_c2f_timing[image_index]) != XST_SUCCESS) return XST_FAILURE;
+        yp_tag("BACKBONE",3);
+        if (cnn_next_stage_run_fpga(&fmap_ip, fpga_c2f_final_activation, &fpga_next_stage_timing[image_index]) != XST_SUCCESS) return XST_FAILURE;
+        yp_tag("BACKBONE",4);
+        if (cnn_next1_run_fpga(&fmap_ip, &conv1x1_ip, cnn_next_stage_fpga_activation(), &fpga_next1_timing[image_index]) != XST_SUCCESS) return XST_FAILURE;
+        yp_tag("BACKBONE",5);
+        if (cnn_model5_run_fpga(&fmap_ip, cnn_next1_fpga_final_activation(), &fpga_model5_timing[image_index]) != XST_SUCCESS) return XST_FAILURE;
+        yp_tag("BACKBONE",6);
+        if (cnn_model6_run_fpga(&fmap_ip, &conv1x1_ip, cnn_model5_fpga_activation(), &fpga_model6_timing[image_index]) != XST_SUCCESS) return XST_FAILURE;
+        yp_tag("BACKBONE",7);
+        if (cnn_model7_run_fpga(&fmap_ip, cnn_model6_fpga_activation(), &fpga_model7_timing[image_index]) != XST_SUCCESS) return XST_FAILURE;
+        yp_tag("BACKBONE",8);
+        if (cnn_model8_run_fpga(&fmap_ip, &conv1x1_ip, cnn_model7_fpga_activation(), &fpga_model8_timing[image_index]) != XST_SUCCESS) return XST_FAILURE;
+        yp_tag("BACKBONE",9);
+        if (cnn_model9_run_fpga(&conv1x1_ip, cnn_model8_fpga_activation(), &fpga_model9_timing[image_index]) != XST_SUCCESS) return XST_FAILURE;
+        yp_tag("BACKBONE",10);
+        if (cnn_model10_run_fpga(&conv1x1_ip, &depthwise_ip, cnn_model9_fpga_activation(), &fpga_model10_timing[image_index]) != XST_SUCCESS) return XST_FAILURE;
+    }
+    return XST_SUCCESS;
+}
+
+static void report_backbone_timing(int im,int fpga)
+{
+#define LEG_TIMING(f) (fpga ? fpga_##f[im] : cpu_##f[im])
+    const uint64_t conv_us=
+           (uint64_t)LEG_TIMING(time_us) +
+           (uint64_t)LEG_TIMING(fmap_timing).conv1_us +
+           (uint64_t)LEG_TIMING(fmap_timing).conv2_us +
+           (uint64_t)LEG_TIMING(c2f_timing).cv1_us +
+           (uint64_t)LEG_TIMING(c2f_timing).cv2_us +
+           (uint64_t)LEG_TIMING(c2f_timing).final_us +
+           (uint64_t)LEG_TIMING(next_stage_timing).conv_us +
+           (uint64_t)LEG_TIMING(next1_timing).conv_total_us +
+           (uint64_t)LEG_TIMING(model5_timing).conv_us +
+           (uint64_t)LEG_TIMING(model6_timing).conv_total_us +
+           (uint64_t)LEG_TIMING(model7_timing).conv_us +
+           (uint64_t)LEG_TIMING(model8_timing).conv_total_us +
+           (uint64_t)LEG_TIMING(model9_timing).conv_total_us +
+           (uint64_t)LEG_TIMING(model10_timing).conv_total_us;
+    const uint64_t arm_us=
+           (uint64_t)LEG_TIMING(fmap_timing).requant01_us +
+           (uint64_t)LEG_TIMING(fmap_timing).requant12_us +
+           (uint64_t)LEG_TIMING(fmap_timing).activation01_us +
+           (uint64_t)LEG_TIMING(fmap_timing).activation12_us +
+           (uint64_t)LEG_TIMING(fmap_timing).activation2_us +
+           (uint64_t)LEG_TIMING(c2f_timing).activation1_us +
+           (uint64_t)LEG_TIMING(c2f_timing).activation2_us +
+           (uint64_t)LEG_TIMING(c2f_timing).add_concat_us +
+           (uint64_t)LEG_TIMING(c2f_timing).activation_final_us +
+           (uint64_t)LEG_TIMING(next_stage_timing).activation_us +
+           (uint64_t)LEG_TIMING(next1_timing).arm_tensor_total_us +
+           (uint64_t)LEG_TIMING(model5_timing).activation_us +
+           (uint64_t)LEG_TIMING(model6_timing).arm_tensor_total_us +
+           (uint64_t)LEG_TIMING(model7_timing).activation_us +
+           (uint64_t)LEG_TIMING(model8_timing).arm_tensor_total_us +
+           (uint64_t)LEG_TIMING(model9_timing).arm_tensor_total_us +
+           (uint64_t)LEG_TIMING(model10_timing).arm_tensor_total_us;
+#undef LEG_TIMING
+    printf("J_BACKBONE_TIMING image=%d mode=%s conv_us=%llu arm_tensor_us=%llu\n",
+           im,fpga?"FPGA_HYBRID":"CPU_ONLY",(unsigned long long)conv_us,(unsigned long long)arm_us);
+}
+
+static void compare_detections(unsigned run,int im,const DetectionBox *cpu,int nc,int nh,int detail,int identical)
+{
+    int used[DETECT_MAX_BOXES]={0}, matches=0;
+    float min_iou=1.0f, max_confidence_error=0.0f;
+    for(int i=0;i<nc;++i) {
+        int best=-1;
+        float iou=0;
+        for(int j=0;j<nh;++j) {
+            if(used[j] || final_boxes[j].class_id!=cpu[i].class_id)continue;
+            float candidate=box_iou(&cpu[i],&final_boxes[j]);
+            if(candidate>iou){iou=candidate;best=j;}
+        }
+        if(best<0)continue;
+        used[best]=1;
+        ++matches;
+        if(iou<min_iou)min_iou=iou;
+        float error=fabsf(cpu[i].score-final_boxes[best].score);
+        if(error>max_confidence_error)max_confidence_error=error;
+        if(detail)printf("J_MATCH cpu_rank=%d hybrid_rank=%d class=%d iou=%.8g cpu_score=%.8g hybrid_score=%.8g "
+               "cpu_xyxy=%.8g/%.8g/%.8g/%.8g hybrid_xyxy=%.8g/%.8g/%.8g/%.8g\n",
+               i,best,cpu[i].class_id,iou,cpu[i].score,final_boxes[best].score,
+               cpu[i].x1,cpu[i].y1,cpu[i].x2,cpu[i].y2,
+               final_boxes[best].x1,final_boxes[best].y1,final_boxes[best].x2,final_boxes[best].y2);
+    }
+    printf("DETECTION_VALIDATION run=%u image=%d cpu_count=%d fpga_count=%d matched_count=%d unmatched_cpu=%d unmatched_fpga=%d",
+           run,im,nc,nh,matches,nc-matches,nh-matches);
+    if(matches)printf(" minimum_iou=%.8g confidence_error_max=%.8g",min_iou,max_confidence_error);
+    else printf(" minimum_iou=NA confidence_error_max=NA");
+    printf(" status=%s accuracy=NOT_TESTED\n",
+           identical?"EXACT_OUTPUT0":matches?"REVIEW_REQUIRED":"DIFFERENT_WITHOUT_MATCHES");
+}
+
+static int run_power_suite(void)
+{
+    const nh_j_mode hybrid_mode=NH_J_MODE;
+    const char *scope=NH_J_BACKBONE_ONLY?"BACKBONE":"FULL_YOLO";
+    const int validation=hybrid_mode==MODE_CONV_VALIDATION;
+    const int k2_performance=hybrid_mode==MODE_K2_ALL && !NH_J_BACKBONE_ONLY;
+    const int experimental=k2_performance && !NH_K2_PERFORMANCE_APPROVED;
+    int all_power=1, all_requested=1;
+    struct {
+        unsigned images, power, valid, failed, dropped, missed;
+        double backbone, neck, head, wall, idle, watts, min, max, joules, dynamic_j, read_s, max_gap;
+    } totals[2]={{0}};
+    if(hybrid_mode<MODE_CPU_ONLY || hybrid_mode>MODE_K2_ALL ||
+       (NH_J_BACKBONE_ONLY && hybrid_mode==MODE_CONV_VALIDATION)) return XST_FAILURE;
+
+    printf("ZCU104 YOLO PHASE K-2 BENCHMARK scope=%s mode=%d sampling=%d interval_ms=%u runs=%u images=%d\n",
+           scope,hybrid_mode,YOLO_POWER_SAMPLING_ENABLE,POWER_SAMPLE_INTERVAL_MS,POWER_BENCH_RUNS,RUN_IMAGE_COUNT);
+    printf("Compiler optimization: %s; board loaded_bit=UNVERIFIED; between-run sample SD=%s\n",
+           CNN_COMPILER_OPTIMIZATION,POWER_BENCH_RUNS==1?"N/A":"NOT COMPUTED");
+    printf("K_UART_MODE raw_csv=%d events=%d conv_detail=%d summary=%d mode=%s\n",
+           POWER_RAW_CSV_ENABLE,POWER_EVENT_LOG_ENABLE,CONV_DETAIL_LOG_ENABLE,POWER_SUMMARY_ENABLE,
+           POWER_RAW_CSV_ENABLE || POWER_EVENT_LOG_ENABLE || CONV_DETAIL_LOG_ENABLE ? "DETAIL":"SUMMARY_ONLY");
+    puts("SUMMARY_FIELDS,run_id,image_id,mode,scope,state,completed,wall_s,avg_w,min_w,max_w,total_j,idle_w,dynamic_w,dynamic_j");
+    puts("PAIR_FIELDS,run_id,image_id,scope,backbone_correctness,speedup,board_energy_ratio,energy_reduction_pct");
+    if(validation)
+        printf("K2_SESSION type=VALIDATION node=%d commit_on_match=%d timing=INCLUDES_REFERENCES\n",
+               NH_J_VALIDATE_NODE,NH_J_EXPERIMENTAL_REPLACE);
+    else if(k2_performance) {
+        printf("K2_SESSION type=%s references=DISABLED\n",
+               experimental?"EXPERIMENTAL_PERFORMANCE":"PERFORMANCE");
+        if(!experimental)
+            puts("K2_PREVIOUS_BOARD_INT32 status=PASS build=YOLO_PHASE_K2_NODE253_RESCALE_V1 "
+                 "images=2 passed_nodes_per_image=56 compared_elements=10951200 mismatches=0");
+    }
+    else puts("K2_SESSION type=LEGACY_COMPARISON");
+    if(!NH_J_BACKBONE_ONLY && hybrid_mode!=MODE_CPU_ONLY) {
+        nh_i_bind_drivers(&conv1x1_ip,&fmap_ip,&depthwise_ip);
+        nh_i_begin(hybrid_mode);
+        int prep=cnn_neck_head_prepare_dispatch();
+        if(prep!=NH_OK && (hybrid_mode==MODE_K1_FIVE || validation || (k2_performance && !experimental))) {
+            puts("K_PREFLIGHT FAIL: required FPGA packages unavailable; benchmark not started");
+            return XST_FAILURE;
+        }
+        if(prep==NH_OK)puts("K_PREFLIGHT PASS");
+    }
+    for(unsigned run=1;run<=POWER_BENCH_RUNS;++run) {
+        for(int im=0;im<RUN_IMAGE_COUNT;++im) {
+            if(read_input_image_from_sd(sd_test_image_files[im])!=XST_SUCCESS)return XST_FAILURE;
+            YpResult pair[2];
+            uint64_t backbone_us[2]={0};
+            CnnNeckHeadTiming tail[2]={{0}};
+            static DetectionBox cpu_boxes[DETECT_MAX_BOXES];
+            static float cpu_output0[DETECT_FINAL_BOXES * DETECT_FINAL_ATTRS];
+            int cpu_count=0, paired_energy=1, requested_ok=1;
+            for(int fpga=0;fpga<1+(hybrid_mode!=MODE_CPU_ONLY);++fpga) {
+                const char *mode=fpga?"FPGA_HYBRID":"CPU_ONLY";
+                nh_i_begin(fpga?hybrid_mode:MODE_CPU_ONLY);
+                printf("[IMAGE %d/%d] %s starting (cooldown/idle first)\n",im+1,RUN_IMAGE_COUNT,mode);
+                yp_rest(0,POWER_COOLDOWN_MS,"COOLDOWN",scope);
+                YpResult idle=yp_rest(1,POWER_IDLE_DURATION_MS,"IDLE",scope);
+                yp_begin(2,mode,scope);
+                XTime begin,end;
+                uint64_t post_us=0;
+                XTime_GetTime(&begin);
+                int status=power_backbone(im,fpga), count=0;
+                XTime_GetTime(&end);
+                backbone_us[fpga]=elapsed_us(begin,end);
+                if(status==XST_SUCCESS && !NH_J_BACKBONE_ONLY) {
+                    yp_tag("ROUTE",-1);
+                    status=cnn_neck_head_run(fpga,&tail[fpga]);
+                    if(status==XST_SUCCESS) {
+                        yp_tag("POSTPROCESS",-1);
+                        XTime_GetTime(&begin);
+                        memcpy(detect_output,cnn_neck_head_detections(),DETECT_BYTES);
+                        count=run_nms(decode_detect_candidates());
+                        XTime_GetTime(&end);
+                        post_us=elapsed_us(begin,end);
+                    }
+                }
+                pair[fpga]=yp_end(status==XST_SUCCESS);
+                printf("[IMAGE %d/%d] %s inference %s\n",im+1,RUN_IMAGE_COUNT,mode,
+                       status==XST_SUCCESS?"complete":"failed");
+                yp_report(run,im,0,0,mode);
+                yp_report(run,im,1,0,mode);
+                yp_report(run,im,2,idle.valid?idle.watts:0,mode);
+                if(!NH_J_BACKBONE_ONLY) {
+                    requested_ok &= nh_i_report(run,im,&tail[fpga],k2_performance);
+                    if(nh_i_quarantined()) {
+                        puts("J_RESULT FPGA quarantined; reset PS/PL before further FPGA runs");
+                        return XST_FAILURE;
+                    }
+                }
+                if(status!=XST_SUCCESS)return XST_FAILURE;
+                if(CONV_DETAIL_LOG_ENABLE)report_backbone_timing(im,fpga);
+                int valid=idle.valid && pair[fpga].valid;
+                paired_energy &= valid;
+                if(YOLO_POWER_SAMPLING_ENABLE && !valid)all_power=0;
+                YpStats stats=yp_stats(2);
+                ++totals[fpga].images;
+                totals[fpga].backbone+=backbone_us[fpga]/1e6;
+                totals[fpga].neck+=tail[fpga].neck_total_us/1e6;
+                totals[fpga].head+=tail[fpga].head_total_us/1e6;
+                totals[fpga].wall+=pair[fpga].wall;
+                totals[fpga].valid+=stats.valid;
+                totals[fpga].failed+=stats.failed;
+                totals[fpga].dropped+=stats.dropped;
+                totals[fpga].missed+=stats.missed;
+                totals[fpga].read_s+=stats.read_s;
+                if(stats.max_gap_s>totals[fpga].max_gap)totals[fpga].max_gap=stats.max_gap_s;
+                if(valid) {
+                    if(!totals[fpga].power || stats.min_w<totals[fpga].min)totals[fpga].min=stats.min_w;
+                    if(!totals[fpga].power || stats.max_w>totals[fpga].max)totals[fpga].max=stats.max_w;
+                    ++totals[fpga].power;
+                    totals[fpga].idle+=idle.watts;
+                    totals[fpga].watts+=pair[fpga].watts;
+                    totals[fpga].joules+=pair[fpga].joules;
+                    totals[fpga].dynamic_j+=pair[fpga].joules-idle.watts*pair[fpga].wall;
+                }
+                printf("J_TIMING image=%d mode=%s backbone_us=%llu route_us=%llu neck_us=%llu head_us=%llu "
+                       "attention_us=%llu neck_resize_us=%llu neck_tensor_us=%llu head_decode_us=%llu head_topk_us=%llu postprocess_us=%llu wall_s=%.9f\n",
+                       im,mode,(unsigned long long)backbone_us[fpga],(unsigned long long)tail[fpga].route_dequant_us,
+                       (unsigned long long)tail[fpga].neck_total_us,(unsigned long long)tail[fpga].head_total_us,
+                       (unsigned long long)tail[fpga].neck_attention_us,(unsigned long long)tail[fpga].neck_resize_us,
+                       (unsigned long long)tail[fpga].neck_tensor_us,(unsigned long long)tail[fpga].head_decode_us,
+                       (unsigned long long)tail[fpga].head_topk_us,(unsigned long long)post_us,pair[fpga].wall);
+                if(pair[fpga].valid)printf("J_ENERGY image=%d mode=%s joules_per_inference=%.9f\n",im,mode,pair[fpga].joules);
+                if(NH_J_BACKBONE_ONLY)continue;
+                if(cnn_neck_head_write_detection(im,fpga,k2_performance)!=XST_SUCCESS)return XST_FAILURE;
+                if(!fpga) {
+                    cpu_count=count;
+                    memcpy(cpu_output0,detect_output,DETECT_BYTES);
+                    memcpy(cpu_boxes,final_boxes,(size_t)count*sizeof(*cpu_boxes));
+                } else {
+                    int identical=memcmp(cpu_output0,detect_output,DETECT_BYTES)==0;
+                    printf("K_OUTPUT0 image=%d bitwise=%s\n",im,identical?"IDENTICAL":"DIFFERENT");
+                    compare_detections(run,im,cpu_boxes,cpu_count,count,CONV_DETAIL_LOG_ENABLE,identical);
+                    for(int i=0;i<count;++i)draw_rect_rgb(input_image,INPUT_WIDTH,INPUT_HEIGHT,&final_boxes[i]);
+                    char path[40];
+                    snprintf(path,sizeof(path),"0:/RESULTS/%sB%03d.PPM",k2_performance?"P":"",im);
+                    if(save_ppm_with_boxes(path,input_image)!=XST_SUCCESS)return XST_FAILURE;
+                }
+            }
+            if(hybrid_mode==MODE_CPU_ONLY)continue;
+            CnnImageValidationResult check;
+            validate_completed_image(im,&check);
+            if(check.overall_status!=TEST_STATUS_PASS) {
+                puts("J_RESULT Backbone correctness FAIL");
+                return XST_FAILURE;
+            }
+            puts("J_BACKBONE_CORRECTNESS PASS");
+            if(!requested_ok) {
+                puts("J_RESULT requested validation/replacement did not complete; pair excluded");
+                all_requested=0;
+                continue;
+            }
+            if(validation || (k2_performance && !experimental && !paired_energy))continue;
+            printf("%s backbone=%.9f",experimental?"K2_EXPERIMENTAL_SPEEDUP":"J_SPEEDUP",
+                   (double)backbone_us[0]/backbone_us[1]);
+            if(!NH_J_BACKBONE_ONLY)
+                printf(" neck=%.9f head=%.9f",(double)tail[0].neck_total_us/tail[1].neck_total_us,
+                       (double)tail[0].head_total_us/tail[1].head_total_us);
+            puts("");
+            printf("%s,%u,%d,%s,PASS,%.9f,",experimental?"K2_EXPERIMENTAL_PAIR":"PAIR",
+                   run,im,scope,pair[0].wall/pair[1].wall);
+            if(paired_energy)
+                printf("%.9f,%.6f\n",pair[0].joules/pair[1].joules,100*(1-pair[1].joules/pair[0].joules));
+            else puts("NA,NA");
+        }
+    }
+    for(unsigned fpga=0;fpga<2;++fpga) {
+        unsigned n=totals[fpga].images;
+        if(!n)continue;
+        printf("K_MEAN mode=%s images=%u backbone_s=%.6f neck_s=%.6f head_s=%.6f wall_s=%.6f\n",
+               fpga?"FPGA_HYBRID":"CPU_ONLY",n,totals[fpga].backbone/n,totals[fpga].neck/n,
+               totals[fpga].head/n,totals[fpga].wall/n);
+        printf("K_SAMPLING_SUM valid=%u failed=%u dropped=%u missed=%u max_gap_ms=%.3f read_ratio_pct=%.3f\n",
+               totals[fpga].valid,totals[fpga].failed,totals[fpga].dropped,totals[fpga].missed,
+               1000*totals[fpga].max_gap,100*totals[fpga].read_s/totals[fpga].wall);
+        if(totals[fpga].power==n)
+            printf("K_POWER_MEAN mode=%s idle_w=%.6f avg_w=%.6f min_w=%.6f max_w=%.6f dynamic_w=%.6f j_per_inference=%.6f dynamic_j_per_inference=%.6f\n",
+                   fpga?"FPGA_HYBRID":"CPU_ONLY",totals[fpga].idle/n,totals[fpga].watts/n,totals[fpga].min,totals[fpga].max,
+                   (totals[fpga].watts-totals[fpga].idle)/n,totals[fpga].joules/n,totals[fpga].dynamic_j/n);
+        else puts("K_POWER_MEAN NA (sampling disabled or invalid window)");
+    }
+    const int performance_valid=k2_performance && !experimental && all_requested &&
+        YOLO_POWER_SAMPLING_ENABLE && all_power &&
+        totals[0].images==(unsigned)(RUN_IMAGE_COUNT*POWER_BENCH_RUNS) &&
+        totals[1].images==totals[0].images;
+    if(totals[0].images && totals[0].images==totals[1].images && all_requested &&
+       !validation && (!k2_performance || experimental || performance_valid)) {
+        printf("%s backbone=%.6f",experimental?"K2_EXPERIMENTAL_MEAN_RATIO":"K_MEAN_RATIO",
+               totals[0].backbone/totals[1].backbone);
+        if(!NH_J_BACKBONE_ONLY)
+            printf(" neck=%.6f head=%.6f full_yolo=%.6f",totals[0].neck/totals[1].neck,
+                   totals[0].head/totals[1].head,totals[0].wall/totals[1].wall);
+        if(all_power && YOLO_POWER_SAMPLING_ENABLE)
+            printf(" energy_efficiency=%.6f energy_reduction_pct=%.6f",totals[0].joules/totals[1].joules,
+                   100*(1-totals[1].joules/totals[0].joules));
+        puts("");
+    }
+    if(!k2_performance || experimental)
+        printf("K2_PERFORMANCE valid=NO session=%s\n",
+               validation?"VALIDATION":experimental?"EXPERIMENTAL":"LEGACY");
+    printf("J_RESULT Power/Energy=%s Full YOLO accuracy=NOT_TESTED\n",
+           !YOLO_POWER_SAMPLING_ENABLE?"NOT_MEASURED":all_power?"PASS":"PARTIAL");
+    return (all_power && all_requested &&
+            (!k2_performance || experimental || performance_valid))?XST_SUCCESS:XST_FAILURE;
+}
+
+#endif
+
+
+/* Original main.c lines 4322-4341. Context excerpt, not a translation unit. */
+    status = init_sd_card();
+    app_runtime_phase_stop(&app_runtime_profile, APP_PHASE_SD_SETUP);
+    if(status != XST_SUCCESS)
+        return XST_FAILURE;
+
+#if NH_H_MODE
+    nh_h_board_prepare();
+#endif
+#if YOLO_POWER_BENCHMARK_ENABLE
+    if (yp_init()) return XST_FAILURE;
+#endif
+    app_runtime_phase_start(&app_runtime_profile, APP_PHASE_WEIGHT_LOAD);
+    status = load_conv0_params_from_sd();
+    if(status != XST_SUCCESS)
+    {
+        xil_printf("Weight Loading: FAIL stage=load_conv0_params_from_sd\r\n");
+        f_close(&timing_file);
+        return XST_FAILURE;
+    }
+
+
+/* Original main.c lines 4486-4508. Context excerpt, not a translation unit. */
+    status = init_depthwise_ip();
+    if(status != XST_SUCCESS)
+    {
+        xil_printf("ERROR: cnn_conv3x3_depthwise initialization failed\r\n");
+        f_close(&timing_file);
+        return XST_FAILURE;
+    }
+    app_runtime_phase_stop(&app_runtime_profile, APP_PHASE_PLATFORM_INIT);
+
+#if YOLO_POWER_BENCHMARK_ENABLE
+    status=run_power_suite();
+    f_close(&timing_file);
+    if(NH_J_MODE==MODE_K2_ALL && !NH_J_BACKBONE_ONLY && NH_K2_PERFORMANCE_APPROVED) {
+        printf("K2_PERFORMANCE valid=%s session=PERFORMANCE\n",status==XST_SUCCESS?"YES":"NO");
+        xil_printf("PHASE K-2 PERFORMANCE RESULT: %s\r\n",status==XST_SUCCESS?"PASS":"FAIL/PARTIAL");
+    }
+    xil_printf("PHASE K-2 APPLICATION RESULT: %s\r\n", status==XST_SUCCESS?"PASS":"FAIL/PARTIAL");
+    return status;
+#endif
+
+#if ENABLE_CONV1_DIAGNOSTIC
+    /* Keep diagnostic-only Conv0 calls out of per-image benchmark counts. */
+    const uint32_t conv0_cpu_calls_before = app_runtime_profile.stage_calls[APP_STAGE_CONV0_CPU];
+
